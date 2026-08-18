@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>APIDiff — In-browser OpenAPI breaking-change detector</title>
+  <meta name="description" content="Paste two OpenAPI/Swagger spec versions and instantly see every breaking and non-breaking change. Nothing leaves your browser." />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">⇄</span>
+        <span class="brand-name">API<b>Diff</b></span>
+      </div>
+      <nav class="header-links" aria-label="Primary">
+        <a href="#reference">Change rules</a>
+        <a href="https://github.com/Dukotah/apidiff" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero">
+      <h1>In-browser OpenAPI breaking-change detector</h1>
+      <p class="lede">
+        Paste two OpenAPI 3.x or Swagger 2.0 spec versions and instantly see every
+        breaking and non-breaking change. JSON or YAML. Nothing leaves your browser —
+        the diff runs entirely on this page.
+      </p>
+      <div class="examples" role="group" aria-label="Load an example">
+        <span class="examples-label">Try an example:</span>
+        <div id="example-buttons" class="example-buttons"><!-- populated by app.js --></div>
+      </div>
+    </section>
+
+    <section class="editors" aria-label="Spec input">
+      <div class="editor-col">
+        <div class="editor-head">
+          <label for="old-spec">Old spec</label>
+          <span id="old-status" class="editor-status" aria-live="polite"></span>
+        </div>
+        <textarea id="old-spec" class="code-input" spellcheck="false"
+          autocomplete="off" autocapitalize="off" wrap="off"
+          placeholder="Paste your previous OpenAPI / Swagger spec here (JSON or YAML)…"></textarea>
+        <p id="old-error" class="doc-error" role="alert" hidden></p>
+      </div>
+      <div class="editor-col">
+        <div class="editor-head">
+          <label for="new-spec">New spec</label>
+          <span id="new-status" class="editor-status" aria-live="polite"></span>
+        </div>
+        <textarea id="new-spec" class="code-input" spellcheck="false"
+          autocomplete="off" autocapitalize="off" wrap="off"
+          placeholder="Paste your updated OpenAPI / Swagger spec here (JSON or YAML)…"></textarea>
+        <p id="new-error" class="doc-error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="compare-btn" class="btn btn-primary" type="button">Compare specs</button>
+      <button id="swap-btn" class="btn" type="button" title="Swap old and new">Swap</button>
+      <button id="clear-btn" class="btn" type="button">Clear</button>
+    </div>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div id="summary" class="summary"><!-- populated --></div>
+
+      <div class="results-toolbar">
+        <div class="filters" role="group" aria-label="Filter changes by severity">
+          <button class="filter is-active" data-filter="all" type="button">All</button>
+          <button class="filter" data-filter="BREAKING" type="button">Breaking</button>
+          <button class="filter" data-filter="NON_BREAKING" type="button">Non-breaking</button>
+          <button class="filter" data-filter="INFO" type="button">Info</button>
+        </div>
+        <div class="exports">
+          <button id="copy-md" class="btn btn-sm" type="button">Copy Markdown</button>
+          <button id="download-md" class="btn btn-sm" type="button">Download .md</button>
+          <button id="download-json" class="btn btn-sm" type="button">Download .json</button>
+        </div>
+      </div>
+
+      <ul id="change-list" class="change-list"><!-- populated --></ul>
+      <p id="empty-changes" class="empty-state" hidden></p>
+    </section>
+
+    <section id="reference" class="reference">
+      <h2>How changes are classified</h2>
+      <p class="ref-intro">
+        APIDiff walks every path × method in both specs, resolves local
+        <code>$ref</code> pointers (with a cycle guard), normalizes Swagger 2.0 into
+        an OpenAPI-3-shaped model, then classifies each difference by how it affects
+        an <em>existing</em> client.
+      </p>
+      <div class="ref-grid">
+        <div class="ref-card ref-breaking">
+          <h3><span class="dot dot-breaking" aria-hidden="true"></span>Breaking</h3>
+          <ul>
+            <li>Removed endpoint or method</li>
+            <li>New required parameter, request property, or request body</li>
+            <li>Parameter or property becoming required</li>
+            <li>Parameter moved (e.g. query → path)</li>
+            <li>Type / format change on a field</li>
+            <li>Removed response field (response contract shrinks)</li>
+            <li>Request enum narrowed, response enum widened</li>
+            <li>Auth scheme added or strengthened</li>
+            <li>Request body / response content-type removed</li>
+          </ul>
+        </div>
+        <div class="ref-card ref-nonbreaking">
+          <h3><span class="dot dot-nonbreaking" aria-hidden="true"></span>Non-breaking</h3>
+          <ul>
+            <li>Added endpoint, method, or response</li>
+            <li>Added optional parameter or property</li>
+            <li>Parameter / property becoming optional</li>
+            <li>Request enum widened</li>
+            <li>Marked deprecated</li>
+            <li>Description changes</li>
+            <li>Auth scheme removed</li>
+          </ul>
+        </div>
+        <div class="ref-card ref-info">
+          <h3><span class="dot dot-info" aria-hidden="true"></span>Info</h3>
+          <ul>
+            <li>operationId rename</li>
+            <li>Summary / tag changes</li>
+            <li>info.version bump</li>
+          </ul>
+        </div>
+      </div>
+      <p class="ref-note">
+        Classification is heuristic and errs toward flagging risk. It is a
+        paste-and-look aid, not a substitute for reading the diff — see the honest
+        limitations in the <a href="https://github.com/Dukotah/apidiff#limitations" rel="noopener">README</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>MIT · Built in the open · Part of the <a href="https://github.com/Dukotah" rel="noopener">Dukotah toolkit</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "apidiff",
+  "version": "1.0.0",
+  "description": "In-browser OpenAPI/Swagger breaking-change detector — paste two spec versions and see every breaking and non-breaking change.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Dukotah",
+  "homepage": "https://dukotah.github.io/apidiff/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dukotah/apidiff"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "openapi",
+    "swagger",
+    "api",
+    "breaking-changes",
+    "diff",
+    "api-versioning"
+  ]
+}
